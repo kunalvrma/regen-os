@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>regen/os</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F6F5F2;
+    --surface:#FFFFFF;
+    --surface-alt:rgba(255,255,255,0.55);
+    --ink:#17181C;
+    --ink-soft:#6B6C74;
+    --ink-faint:#A2A3AC;
+    --line:rgba(23,24,28,0.07);
+    --accent:#D98E2B;
+    --accent-deep:#9C6018;
+    --accent-tint:rgba(217,142,43,0.13);
+    --red:#E1544A;
+    --red-deep:#B23A31;
+    --red-tint:rgba(225,84,74,0.10);
+    --sage:#3FA66B;
+    --sage-deep:#2C7A4E;
+    --sage-tint:rgba(63,166,107,0.10);
+    --radius-lg:22px;
+    --radius-md:16px;
+    --shadow-card:0 1px 2px rgba(20,20,25,0.04), 0 14px 30px rgba(20,20,25,0.07);
+    --font-display:'Space Grotesk', sans-serif;
+    --font-body:'Plus Jakarta Sans', sans-serif;
+    --font-mono:'Space Mono', monospace;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{background:var(--bg); color:var(--ink); font-family:var(--font-body);}
+  body{
+    min-height:100dvh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:40px 18px;
+    position:relative;
+    overflow-x:hidden;
+  }
+  .bg-blob{position:fixed; border-radius:50%; filter:blur(80px); pointer-events:none; z-index:0;}
+  .blob-a{width:360px; height:360px; top:-140px; left:-110px; background:var(--accent); opacity:0.16;}
+  .blob-b{width:400px; height:400px; bottom:-160px; right:-130px; background:#2E7D8C; opacity:0.12;}
+
+  .app{position:relative; z-index:1; width:100%; max-width:400px;}
+
+  header{text-align:center; margin-bottom:30px;}
+  .status-pill{
+    display:inline-flex; align-items:center; gap:7px; font-family:var(--font-mono);
+    font-size:10px; letter-spacing:0.16em; text-transform:uppercase; color:var(--ink-faint);
+    margin-bottom:18px;
+  }
+  .status-dot{
+    width:6px; height:6px; border-radius:50%; background:var(--accent);
+    box-shadow:0 0 0 3px var(--accent-tint); animation:pulseDot 2.6s ease-in-out infinite;
+  }
+  @keyframes pulseDot{0%,100%{opacity:1;} 50%{opacity:0.35;}}
+  .wordmark{font-family:var(--font-display); font-weight:700; font-size:27px; letter-spacing:-0.01em; color:var(--ink);}
+  .wordmark .accent{color:var(--accent);}
+  .subline{font-family:var(--font-body); font-size:13px; color:var(--ink-soft); margin-top:9px;}
+
+  .ring-section{display:flex; flex-direction:column; align-items:center; margin-bottom:22px;}
+  .ring-wrap{position:relative; width:228px; height:228px;}
+  .ring-wrap svg{width:100%; height:100%; overflow:visible;}
+  .ring-center{
+    position:absolute; inset:0; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; text-align:center; pointer-events:none;
+  }
+  .ring-time{font-family:var(--font-mono); font-size:25px; font-weight:700; color:var(--ink);}
+  .ring-time span{font-size:11px; color:var(--ink-faint); margin-left:3px;}
+  .ring-day{font-family:var(--font-mono); font-size:9.5px; letter-spacing:0.14em; color:var(--ink-faint); margin-top:7px;}
+  .marker-dot{transform-box:fill-box; transform-origin:center; animation:markerPulse 2.6s ease-in-out infinite;}
+  @keyframes markerPulse{0%,100%{transform:scale(1);} 50%{transform:scale(1.3);}}
+  @media (prefers-reduced-motion:reduce){.status-dot,.marker-dot{animation:none;}}
+
+  .day-toggle{
+    margin-top:18px; font-family:var(--font-mono); font-size:10px; letter-spacing:0.06em;
+    color:var(--ink-soft); background:var(--surface); border:1px solid var(--line);
+    padding:9px 18px; border-radius:999px; text-transform:lowercase; cursor:pointer;
+    box-shadow:0 1px 2px rgba(20,20,25,0.03); transition:border-color .15s, color .15s, background .15s;
+  }
+  .day-toggle.active{color:var(--accent-deep); border-color:var(--accent); background:var(--accent-tint);}
+
+  .card{
+    background:var(--surface); border-radius:var(--radius-lg); box-shadow:var(--shadow-card);
+    padding:26px 24px; margin-bottom:12px; border:1px solid rgba(23,24,28,0.04);
+  }
+  .card-top{display:flex; align-items:center; justify-content:space-between;}
+  .badge{
+    display:inline-flex; align-items:center; gap:6px; font-family:var(--font-mono); font-size:10px;
+    letter-spacing:0.1em; text-transform:lowercase; padding:5px 12px; border-radius:999px;
+    background:var(--accent-tint); color:var(--accent-deep); font-weight:700;
+  }
+  .badge.dim{background:rgba(23,24,28,0.05); color:var(--ink-faint);}
+  .badge .dot{width:5px; height:5px; border-radius:50%; background:currentColor;}
+  .state-index{font-family:var(--font-mono); font-size:11px; color:var(--ink-faint);}
+  .state-name{font-family:var(--font-display); font-weight:700; font-size:25px; color:var(--ink); margin-top:15px;}
+  .state-window{font-family:var(--font-mono); font-size:11.5px; color:var(--accent-deep); margin-top:4px;}
+  .state-blurb{font-family:var(--font-body); font-size:13.5px; color:var(--ink-soft); line-height:1.6; margin-top:13px;}
+
+  .tier{margin-top:14px; padding:14px 16px; border-radius:var(--radius-md);}
+  .tier-red{background:var(--red-tint);}
+  .tier-amber{background:var(--accent-tint);}
+  .tier-sage{background:var(--sage-tint);}
+  .tier-label{font-family:var(--font-mono); font-size:10px; letter-spacing:0.08em; text-transform:lowercase; font-weight:700; margin-bottom:9px;}
+  .tier-red .tier-label{color:var(--red-deep);}
+  .tier-amber .tier-label{color:var(--accent-deep);}
+  .tier-sage .tier-label{color:var(--sage-deep);}
+  .tier ul{list-style:none;}
+  .tier li{font-family:var(--font-body); font-size:13px; line-height:1.55; color:var(--ink); margin-bottom:7px; padding-left:15px; position:relative;}
+  .tier li::before{content:""; position:absolute; left:0; top:7px; width:4px; height:4px; border-radius:50%; background:currentColor; opacity:0.4;}
+  .tier li:last-child{margin-bottom:0;}
+  .tier li em{color:var(--ink-soft); font-style:normal;}
+  .open-note{font-family:var(--font-body); font-size:13.5px; color:var(--ink-soft); line-height:1.6;}
+  .open-note strong{color:var(--ink); font-weight:600;}
+
+  .next-row{
+    display:flex; align-items:center; justify-content:space-between; background:var(--surface-alt);
+    backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); border-radius:var(--radius-md);
+    padding:15px 18px; border:1px solid rgba(23,24,28,0.05);
+  }
+  .next-left{display:flex; flex-direction:column; gap:3px;}
+  .next-label{font-family:var(--font-mono); font-size:9px; letter-spacing:0.1em; color:var(--ink-faint); text-transform:lowercase;}
+  .next-name{font-family:var(--font-display); font-size:14px; color:var(--ink-soft); font-weight:600;}
+  .next-countdown{font-family:var(--font-mono); font-size:12px; color:var(--accent-deep); font-weight:700;}
+
+  .fab{
+    position:fixed; right:20px; bottom:24px; width:54px; height:54px; border-radius:50%;
+    background:rgba(255,255,255,0.55); backdrop-filter:blur(16px) saturate(180%);
+    -webkit-backdrop-filter:blur(16px) saturate(180%); border:1px solid rgba(255,255,255,0.7);
+    box-shadow:0 10px 26px rgba(20,20,25,0.14), inset 0 1px 0 rgba(255,255,255,0.6);
+    display:flex; align-items:center; justify-content:center; cursor:pointer; z-index:20;
+    transition:transform .15s;
+  }
+  .fab:active{transform:scale(0.93);}
+  .fab svg{width:20px; height:20px; color:var(--ink);}
+
+  .overlay{position:fixed; inset:0; z-index:30; visibility:hidden; opacity:0; transition:opacity .25s ease, visibility 0s linear .25s;}
+  .overlay.open{visibility:visible; opacity:1; transition:opacity .25s ease;}
+  .overlay-backdrop{position:absolute; inset:0; background:rgba(15,15,18,0.35); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);}
+  .sheet{
+    position:absolute; left:0; right:0; bottom:0; max-height:82vh; display:flex; flex-direction:column;
+    background:rgba(252,251,248,0.78); backdrop-filter:blur(30px) saturate(190%);
+    -webkit-backdrop-filter:blur(30px) saturate(190%); border:1px solid rgba(255,255,255,0.6);
+    border-bottom:none; border-top-left-radius:28px; border-top-right-radius:28px;
+    box-shadow:0 -14px 44px rgba(20,20,25,0.18); transform:translateY(100%);
+    transition:transform .32s cubic-bezier(.32,.72,0,1);
+  }
+  .overlay.open .sheet{transform:translateY(0);}
+  .sheet-handle{width:36px; height:4px; border-radius:2px; background:rgba(23,24,28,0.15); margin:10px auto 2px;}
+  .sheet-header{display:flex; align-items:center; justify-content:space-between; padding:12px 22px 14px; border-bottom:1px solid rgba(23,24,28,0.08);}
+  .sheet-title{font-family:var(--font-display); font-weight:700; font-size:16px; color:var(--ink); text-transform:lowercase;}
+  .sheet-close{width:30px; height:30px; border-radius:50%; border:none; background:rgba(23,24,28,0.06); color:var(--ink-soft); font-size:14px; cursor:pointer; display:flex; align-items:center; justify-content:center;}
+  .sheet-body{overflow-y:auto; -webkit-overflow-scrolling:touch; padding:4px 22px 30px;}
+  .tab-group{display:flex; gap:6px;}
+  .tab-btn{
+    font-family:var(--font-mono); font-size:10.5px; letter-spacing:0.04em; text-transform:lowercase;
+    color:var(--ink-faint); background:transparent; border:1px solid var(--line); padding:6px 13px;
+    border-radius:999px; cursor:pointer; transition:all .15s;
+  }
+  .tab-btn.active{color:var(--accent-deep); background:var(--accent-tint); border-color:var(--accent);}
+  .tab-panel{display:none;}
+  .tab-panel.active{display:block;}
+  .ov-intro{font-family:var(--font-body); font-size:13px; color:var(--ink-soft); line-height:1.6; margin:16px 0 6px;}
+  .ov-block{padding:16px 2px; border-top:1px solid rgba(23,24,28,0.08);}
+  .ov-block:first-of-type{border-top:none;}
+  .ov-head{display:flex; align-items:baseline; gap:9px; margin-bottom:7px;}
+  .ov-index{font-family:var(--font-mono); font-size:10px; color:var(--ink-faint);}
+  .ov-name{font-family:var(--font-display); font-weight:700; font-size:16px; color:var(--ink);}
+  .ov-window{font-family:var(--font-mono); font-size:10.5px; color:var(--accent-deep); margin-left:auto;}
+  .ov-blurb{font-family:var(--font-body); font-size:12.5px; color:var(--ink-soft); line-height:1.55;}
+  .ov-variant{font-family:var(--font-body); font-size:11.5px; color:var(--ink-faint); margin-top:4px;}
+  .ov-connector{font-family:var(--font-mono); font-size:10px; color:var(--ink-faint); text-transform:lowercase; padding:9px 2px; letter-spacing:0.02em;}
+  .ov-block .tier{padding:12px 14px;}
+
+  details{border-bottom:1px solid rgba(23,24,28,0.08);}
+  details:last-of-type{border-bottom:none;}
+  summary{list-style:none; cursor:pointer; padding:15px 2px; font-family:var(--font-body); font-weight:600; font-size:13.5px; color:var(--ink); display:flex; justify-content:space-between; align-items:center; text-transform:lowercase;}
+  summary::-webkit-details-marker{display:none;}
+  summary::after{content:"+"; font-family:var(--font-mono); color:var(--accent); font-size:15px;}
+  details[open] summary::after{content:"–";}
+  details[open] summary{color:var(--accent-deep);}
+  .detail-body{padding:0 2px 18px; font-family:var(--font-body); font-size:12.5px; color:var(--ink-soft); line-height:1.7;}
+  .detail-body ol, .detail-body ul{padding-left:18px; margin-top:4px;}
+  .detail-body li{margin-bottom:7px;}
+  .detail-body strong{color:var(--ink);}
+  .mini-table{width:100%; margin-top:8px; border-collapse:collapse;}
+  .mini-table td{padding:6px 0; border-bottom:1px solid rgba(23,24,28,0.08); font-size:12px; vertical-align:top;}
+  .mini-table td:first-child{color:var(--ink); font-weight:600; width:84px; font-family:var(--font-mono); font-size:10.5px; text-transform:lowercase;}
+  .sheet-footer{text-align:center; margin-top:6px; padding-top:16px; font-family:var(--font-mono); font-size:10px; color:var(--ink-faint); line-height:1.7;}
+</style>
+</head>
+<body>
+<div class="bg-blob blob-a"></div>
+<div class="bg-blob blob-b"></div>
+
+<div class="app">
+
+  <header>
+    <div class="status-pill"><span class="status-dot"></span>live</div>
+    <div class="wordmark">regen<span class="accent">/os</span></div>
+    <div class="subline">if i miss one checkpoint, the rest still runs.</div>
+  </header>
+
+  <div class="ring-section">
+    <div class="ring-wrap">
+      <svg viewBox="0 0 228 228" id="ringSvg"></svg>
+      <div class="ring-center">
+        <div class="ring-time" id="clockTime">--:--<span id="clockAmPm">--</span></div>
+        <div class="ring-day" id="dayTag">loading</div>
+      </div>
+    </div>
+    <button class="day-toggle" id="workToggle">working today: auto</button>
+  </div>
+
+  <div class="card" id="currentCard"></div>
+  <div class="next-row" id="nextCard"></div>
+
+</div>
+
+<button class="fab" id="refFab" aria-label="Open reference">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+    <line x1="4" y1="7" x2="20" y2="7"></line>
+    <line x1="4" y1="12" x2="16" y2="12"></line>
+    <line x1="4" y1="17" x2="20" y2="17"></line>
+  </svg>
+</button>
+
+<div class="overlay" id="overlay">
+  <div class="overlay-backdrop" id="overlayBackdrop"></div>
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <div class="tab-group">
+        <button class="tab-btn active" data-target="panel-rules">rules</button>
+        <button class="tab-btn" data-target="panel-overview">bird's-eye</button>
+      </div>
+      <button class="sheet-close" id="sheetClose" aria-label="Close">✕</button>
+    </div>
+    <div class="sheet-body">
+      <div id="panel-rules" class="tab-panel active">
+
+      <details>
+        <summary>the 7 non-negotiables</summary>
+        <div class="detail-body">
+          everything else here can slip for a day, free. these seven can't — either the mechanism depends on consistency, or skipping one cascades into everything after.
+          <ol>
+            <li><strong>minoxidil — dose 1</strong> (morning)</li>
+            <li><strong>minoxidil — dose 2</strong> (wind-down)</li>
+            <li><strong>10 min direct sunlight</strong> on waking — my only circadian anchor on this schedule</li>
+            <li><strong>meal 1</strong></li>
+            <li><strong>meal 2</strong></li>
+            <li><strong>magnesium glycinate</strong> before sleep</li>
+            <li><strong>today's combat engine session</strong> — external, fixed, not mine to grade</li>
+          </ol>
+        </div>
+      </details>
+
+      <details>
+        <summary>how this survives a bad day</summary>
+        <div class="detail-body">
+          <ul>
+            <li><strong>no checkpoint blocks another.</strong> missing morning doesn't cancel forge. missing forge doesn't cancel midpoint. each one fires independently off the clock.</li>
+            <li><strong>no make-up doses, ever.</strong> miss minoxidil am — i don't double the pm dose. i skip it and pick up again tomorrow am. doubling up isn't catching up, it's a new decision with its own risk.</li>
+            <li><strong>running late / overtime:</strong> midpoint and wind-down both float — i take them whenever the window actually arrives, even hours later than shown. only the sleep anchor, via wake time, is fixed.</li>
+            <li><strong>bad sleep / sick / off day:</strong> red tier only. everything amber or sage is silently cancelled — no note, no guilt, no reschedule.</li>
+            <li><strong>traveling:</strong> rebuild red tier wherever i am. everything else resumes on its own once i'm home.</li>
+          </ul>
+        </div>
+      </details>
+
+      <details>
+        <summary>protein &amp; creatine map</summary>
+        <div class="detail-body">
+          target ≈110–120g/day at 70kg. two real meals won't get me there alone — these three stacks close the gap, riding rituals i already have.
+          <ul>
+            <li><strong>stack a — morning:</strong> unflavoured pea + creatine, into coffee or dahi with cinnamon. creatine lives here and only here — one place, zero "did i take it today."</li>
+            <li><strong>stack b — post-forge:</strong> chocolate pea, shaker, within 45 min of finishing.</li>
+            <li><strong>stack c — midpoint, optional:</strong> only if i'm under target for the day — unflavoured, into dal or dahi.</li>
+          </ul>
+          no chasing the anabolic window — total daily intake is what actually matters. hit the number, don't watch the clock.
+        </div>
+      </details>
+
+      <details>
+        <summary>ambient rules — always on</summary>
+        <div class="detail-body">
+          <ul>
+            <li><strong>water:</strong> 3l/day minimum, sipped throughout — a bottle goes into both work blocks. not a checkpoint because it isn't a moment, it's a background process.</li>
+            <li><strong>icarus:</strong> offline ±30 min around any supplement dose.</li>
+            <li><strong>no alcohol</strong> — combat engine's rule, unchanged, applies everywhere.</li>
+          </ul>
+        </div>
+      </details>
+
+      <details>
+        <summary>grooming calendar</summary>
+        <div class="detail-body">
+          <strong>daily</strong>, folded into reset: 2% salicylic wash → hydra spray · deo spray (armpits + feet) · accel spray (scalp, fridge).<br><br>
+          <strong>tue / fri only:</strong> hair oil about an hour before reset (roughly during forge — apply before heading out, not after) · selsun in that day's wash · treatment comb, pre-bath oiling only.
+        </div>
+      </details>
+
+      <details>
+        <summary>formulations — batch restock</summary>
+        <div class="detail-body">
+          make these when i'm running low. not a checkpoint.
+          <table class="mini-table">
+            <tr><td>deo</td><td>alum 5–10g in 100ml ro water · daily · shelf</td></tr>
+            <tr><td>hydra</td><td>glycerin 10% · rose water 20% · water 70% · daily · shelf</td></tr>
+            <tr><td>accel</td><td>strong green tea + 3–5 drops peppermint oil · daily · fridge</td></tr>
+            <tr><td>treatment</td><td>mustard oil · neem · 10 drops tea tree · tue/fri · shelf</td></tr>
+          </table>
+        </div>
+      </details>
+
+      <div class="sheet-footer">
+        i reference combat engine here — i never touch it.<br>
+        nothing is stored. this reads fresh off the clock, every time.
+      </div>
+
+      </div>
+      <div id="panel-overview" class="tab-panel"></div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const SEGMENTS = [
+    { id:'morning',  type:'checkpoint', start:720,  end:840,  label:'morning',    window:'12:00 – 2:00 pm', order:1 },
+    { id:'open1',    type:'open',       start:840,  end:1020, label:'open — my own time', nextLabel:'forge' },
+    { id:'forge',    type:'checkpoint', start:1020, end:1080, label:'forge',      window:'5:00 – 6:00 pm', order:2 },
+    { id:'reset',    type:'checkpoint', start:1080, end:1110, label:'reset',      window:'6:00 – 6:30 pm', order:3 },
+    { id:'work1',    type:'open',       start:1110, end:1350, label:'__WORK__',   nextLabel:'midpoint' },
+    { id:'midpoint', type:'checkpoint', start:1350, end:1380, label:'midpoint',   window:'10:30 – 11:00 pm', order:4 },
+    { id:'work2',    type:'open',       start:1380, end:1590, label:'__WORK__',   nextLabel:'wind-down' },
+    { id:'buffer',   type:'open',       start:1590, end:1650, label:'open — winding down soon', nextLabel:'wind-down' },
+    { id:'winddown', type:'checkpoint', start:1650, end:1680, label:'wind-down',  window:'3:30 – 4:00 am', order:5 },
+    { id:'sleep',    type:'sleep',      start:1680, end:2160, label:'sleep',      window:'4:00 am – 12:00 pm', order:6 }
+  ];
+  const TOTAL_CHECKPOINTS = 6;
+
+  const CARD_CONTENT = {
+    morning: {
+      name:'Morning',
+      blurb:'wake, fuel, done. two hours, then nothing until the gym.',
+      tiers:[
+        {tier:'red', label:'never skip', items:[
+          'minoxidil — dose 1, dry scalp, 1ml temples + crown',
+          '10 min direct sunlight <em>(my only circadian anchor on this schedule)</em>',
+          'meal 1 — protein-forward'
+        ]},
+        {tier:'amber', label:'if convenient', items:[
+          'b12 sublingual + brahma rasayanam — right on waking, both need 10 min before food',
+          'protein stack a — unflavoured pea + creatine, into coffee or dahi',
+          'omega-3 · vitamin c · spirulina · bhringaraj asava'
+        ]},
+        {tier:'sage', label:'optional', items:['oil pull']}
+      ]
+    },
+    forge: {
+      name:'Forge',
+      blurb:"combat engine's window. i don't touch session content here — that log runs itself.",
+      tiers:[
+        {tier:'red', label:'never skip', items:[
+          "today's combat engine session <em>(rest days count too — the slot still happens)</em>",
+          'figure-4 + hip flexor + glute bridge, before every session'
+        ]},
+        {tier:'amber', label:'if convenient', items:[
+          'zinc + probiotic, post-session — no tea for an hour after',
+          'protein stack b — chocolate pea, shaker, within 45 min of finishing'
+        ]}
+      ]
+    },
+    reset: {
+      name:'Reset',
+      blurb:"shower, folded into what i'm already doing before work.",
+      tiers:[
+        {tier:'amber', label:'if convenient', items:[
+          '2% salicylic wash → hydra spray',
+          'deo spray — armpits &amp; feet',
+          'accel spray — scalp, from the fridge'
+        ]}
+      ],
+      conditional:[
+        {test:'tuefri', tier:'sage', label:'tue / fri only', items:[
+          'oil — about an hour before this, roughly during forge, before heading out',
+          'selsun shampoo in this wash',
+          'treatment comb — pre-bath oiling only'
+        ]}
+      ]
+    },
+    midpoint: {
+      name:'Midpoint',
+      blurbWork:'commute home, eat, commute back. ten minutes each way.',
+      blurbOff:'dinner at home. no commute tonight.',
+      tiers:[
+        {tier:'red', label:'never skip', items:[
+          "meal 2 — main meal, close out today's protein"
+        ]},
+        {tier:'amber', label:'if convenient', items:[
+          'bhringaraj asava',
+          "protein stack c — only if i'm short today, unflavoured into dal or dahi"
+        ]}
+      ]
+    },
+    winddown: {
+      name:'Wind‑Down',
+      blurb:"last stop. after this the day is closed, whatever i missed stays missed.",
+      tiers:[
+        {tier:'red', label:'never skip', items:['minoxidil — dose 2, scalp', 'magnesium glycinate']},
+        {tier:'amber', label:'if convenient', items:['rasayan vati', 'warm milk']},
+        {tier:'sage', label:'optional', items:['3–4 walnuts']}
+      ],
+      conditional:[
+        {test:'sunday', tier:'amber', label:'sunday only', items:[
+          'd3 60k iu sachet — the week\'s dose'
+        ]}
+      ]
+    }
+  };
+
+  let isWorkdayOverride = null;
+  const workToggleBtn = document.getElementById('workToggle');
+
+  function logicalDay(now){
+    const raw = now.getHours() * 60 + now.getMinutes();
+    const d = new Date(now);
+    if(raw < 720) d.setDate(d.getDate() - 1);
+    return d.getDay();
+  }
+  function autoIsWorkday(now){
+    const d = logicalDay(now);
+    return d >= 1 && d <= 5;
+  }
+  function currentIsWorkday(now){
+    return isWorkdayOverride === null ? autoIsWorkday(now) : isWorkdayOverride;
+  }
+
+  function testCondition(test, now){
+    const d = logicalDay(now);
+    if(test === 'tuefri') return d === 2 || d === 5;
+    if(test === 'sunday') return d === 0;
+    return false;
+  }
+
+  workToggleBtn.addEventListener('click', function(){
+    const now = new Date();
+    const cur = currentIsWorkday(now);
+    if(isWorkdayOverride === null) isWorkdayOverride = !cur;
+    else if(isWorkdayOverride === !cur) isWorkdayOverride = cur;
+    else isWorkdayOverride = null;
+    render();
+  });
+
+  const overlay = document.getElementById('overlay');
+  const refFab = document.getElementById('refFab');
+  const sheetClose = document.getElementById('sheetClose');
+  const overlayBackdrop = document.getElementById('overlayBackdrop');
+
+  function openOverlay(){ overlay.classList.add('open'); }
+  function closeOverlay(){ overlay.classList.remove('open'); }
+  refFab.addEventListener('click', openOverlay);
+  sheetClose.addEventListener('click', closeOverlay);
+  overlayBackdrop.addEventListener('click', closeOverlay);
+
+  const tabButtons = document.querySelectorAll('.tab-btn');
+  const tabPanels = document.querySelectorAll('.tab-panel');
+  tabButtons.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      tabButtons.forEach(function(b){ b.classList.remove('active'); });
+      tabPanels.forEach(function(p){ p.classList.remove('active'); });
+      btn.classList.add('active');
+      document.getElementById(btn.dataset.target).classList.add('active');
+    });
+  });
+
+  const svg = document.getElementById('ringSvg');
+  const CX = 114, CY = 114, R = 94;
+  const NS = 'http://www.w3.org/2000/svg';
+
+  function polar(cx, cy, r, angleDeg){
+    const rad = (angleDeg - 90) * Math.PI / 180;
+    return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+  }
+  function arcPath(cx, cy, r, startAngle, endAngle){
+    const p1 = polar(cx, cy, r, startAngle);
+    const p2 = polar(cx, cy, r, endAngle);
+    const largeArc = (endAngle - startAngle) <= 180 ? 0 : 1;
+    return `M ${p1.x} ${p1.y} A ${r} ${r} 0 ${largeArc} 1 ${p2.x} ${p2.y}`;
+  }
+  function angleForMinuteFromNoon(min){
+    return (min / 1440) * 360;
+  }
+
+  function buildRing(){
+    while(svg.firstChild) svg.removeChild(svg.firstChild);
+
+    const base = document.createElementNS(NS, 'circle');
+    base.setAttribute('cx', CX); base.setAttribute('cy', CY); base.setAttribute('r', R);
+    base.setAttribute('fill', 'none');
+    base.setAttribute('stroke', 'rgba(23,24,28,0.08)');
+    base.setAttribute('stroke-width', 1.5);
+    svg.appendChild(base);
+
+    SEGMENTS.forEach(seg => {
+      const a1 = angleForMinuteFromNoon(seg.start - 720);
+      const a2 = angleForMinuteFromNoon(seg.end - 720);
+      const path = document.createElementNS(NS, 'path');
+      path.setAttribute('d', arcPath(CX, CY, R, a1, a2));
+      path.setAttribute('fill', 'none');
+      path.setAttribute('stroke-linecap', 'round');
+      if(seg.type === 'checkpoint'){
+        path.setAttribute('stroke', '#D98E2B');
+        path.setAttribute('stroke-width', 7);
+      } else if(seg.type === 'sleep'){
+        path.setAttribute('stroke', 'rgba(23,24,28,0.18)');
+        path.setAttribute('stroke-width', 7);
+        path.setAttribute('stroke-dasharray', '0.5,9');
+      } else {
+        path.setAttribute('stroke', 'rgba(23,24,28,0.14)');
+        path.setAttribute('stroke-width', 2);
+      }
+      svg.appendChild(path);
+    });
+
+    const labels = [[0,'12p'],[300,'5p'],[630,'10:30p'],[960,'4a']];
+    labels.forEach(([min, txt]) => {
+      const a = angleForMinuteFromNoon(min);
+      const p = polar(CX, CY, R + 18, a);
+      const t = document.createElementNS(NS, 'text');
+      t.setAttribute('x', p.x);
+      t.setAttribute('y', p.y);
+      t.setAttribute('text-anchor', 'middle');
+      t.setAttribute('dominant-baseline', 'middle');
+      t.setAttribute('fill', '#A2A3AC');
+      t.setAttribute('font-family', 'Space Mono, monospace');
+      t.setAttribute('font-size', '8.5');
+      t.setAttribute('letter-spacing', '0.02em');
+      t.textContent = txt;
+      svg.appendChild(t);
+    });
+
+    const glow = document.createElementNS(NS, 'circle');
+    glow.setAttribute('id', 'markerGlow');
+    glow.setAttribute('r', 12);
+    glow.setAttribute('fill', '#D98E2B');
+    glow.setAttribute('opacity', '0.28');
+    glow.setAttribute('style', 'filter:blur(6px)');
+    svg.appendChild(glow);
+
+    const marker = document.createElementNS(NS, 'circle');
+    marker.setAttribute('id', 'marker');
+    marker.setAttribute('class', 'marker-dot');
+    marker.setAttribute('r', 5);
+    marker.setAttribute('fill', '#FFFFFF');
+    marker.setAttribute('stroke', '#D98E2B');
+    marker.setAttribute('stroke-width', 3);
+    svg.appendChild(marker);
+  }
+
+  function updateMarker(shiftedMin){
+    const minFromNoon = shiftedMin - 720;
+    const a = angleForMinuteFromNoon(minFromNoon);
+    const p = polar(CX, CY, R, a);
+    document.getElementById('markerGlow').setAttribute('cx', p.x);
+    document.getElementById('markerGlow').setAttribute('cy', p.y);
+    document.getElementById('marker').setAttribute('cx', p.x);
+    document.getElementById('marker').setAttribute('cy', p.y);
+  }
+
+  function getShiftedMinutes(now){
+    const raw = now.getHours() * 60 + now.getMinutes();
+    return raw < 720 ? raw + 1440 : raw;
+  }
+  function findSegment(shiftedMin){
+    for(const seg of SEGMENTS){
+      if(shiftedMin >= seg.start && shiftedMin < seg.end) return seg;
+    }
+    return SEGMENTS[SEGMENTS.length - 1];
+  }
+  function nextCheckpointAfter(seg, shiftedMin){
+    const idx = SEGMENTS.indexOf(seg);
+    for(let i = 1; i <= SEGMENTS.length; i++){
+      const cand = SEGMENTS[(idx + i) % SEGMENTS.length];
+      if(cand.type === 'checkpoint' || cand.type === 'sleep') return cand;
+    }
+    return seg;
+  }
+  function countdownTo(targetStart, shiftedMin){
+    let t = targetStart;
+    if(t < shiftedMin) t += 1440;
+    let diff = t - shiftedMin;
+    const h = Math.floor(diff / 60), m = diff % 60;
+    if(h <= 0) return `in ${m}m`;
+    return `in ${h}h ${m}m`;
+  }
+
+  function tierBlock(t){
+    const cls = t.tier === 'red' ? 'tier-red' : t.tier === 'amber' ? 'tier-amber' : 'tier-sage';
+    const items = t.items.map(i => `<li>${i}</li>`).join('');
+    return `<div class="tier ${cls}"><div class="tier-label">${t.label}</div><ul>${items}</ul></div>`;
+  }
+
+  function buildOverview(){
+    let html = `<div class="ov-intro">every block, every dose, every recipe — the whole loop, unrolled. this doesn't move with the clock, the live view already does that.</div>`;
+    SEGMENTS.forEach(function(seg){
+      if(seg.type === 'open'){
+        const text = seg.label === '__WORK__' ? 'work block — nothing due' : seg.label;
+        html += `<div class="ov-connector">↳ ${text}</div>`;
+        return;
+      }
+      if(seg.type === 'sleep'){
+        html += `<div class="ov-block">
+          <div class="ov-head"><span class="ov-index">0${seg.order}</span><span class="ov-name">Sleep</span><span class="ov-window">${seg.window}</span></div>
+          <div class="ov-blurb">nothing's due. the system's off until i wake — that's the point.</div>
+        </div>`;
+        return;
+      }
+      const c = CARD_CONTENT[seg.id];
+      const blurb = seg.id === 'midpoint' ? c.blurbWork : c.blurb;
+      const variant = seg.id === 'midpoint' ? `<div class="ov-variant">off day: ${c.blurbOff}</div>` : '';
+      const conditionalHtml = c.conditional ? c.conditional.map(tierBlock).join('') : '';
+      html += `<div class="ov-block">
+        <div class="ov-head"><span class="ov-index">0${seg.order}</span><span class="ov-name">${c.name}</span><span class="ov-window">${seg.window}</span></div>
+        <div class="ov-blurb">${blurb}</div>
+        ${variant}
+        ${c.tiers.map(tierBlock).join('')}
+        ${conditionalHtml}
+      </div>`;
+    });
+    html += `<div class="ov-block">
+      <div class="ov-head"><span class="ov-name">Formulations</span></div>
+      <div class="ov-blurb">batch restock, not daily — not a checkpoint.</div>
+      <table class="mini-table">
+        <tr><td>deo</td><td>alum 5–10g in 100ml ro water · daily · shelf</td></tr>
+        <tr><td>hydra</td><td>glycerin 10% · rose water 20% · water 70% · daily · shelf</td></tr>
+        <tr><td>accel</td><td>strong green tea + 3–5 drops peppermint oil · daily · fridge</td></tr>
+        <tr><td>treatment</td><td>mustard oil · neem · 10 drops tea tree · tue/fri · shelf</td></tr>
+      </table>
+    </div>`;
+    document.getElementById('panel-overview').innerHTML = html;
+  }
+
+  function renderCurrentCard(seg, now){
+    const el = document.getElementById('currentCard');
+    if(seg.type === 'sleep'){
+      el.innerHTML = `
+        <div class="card-top">
+          <span class="badge dim"><span class="dot"></span>asleep</span>
+          <span class="state-index">0${seg.order} / 0${TOTAL_CHECKPOINTS}</span>
+        </div>
+        <div class="state-name">Sleep</div>
+        <div class="state-window">${seg.window}</div>
+        <div class="state-blurb">nothing's due. the system's off until i wake — that's the point.</div>`;
+      return;
+    }
+    if(seg.type === 'open'){
+      const wd = currentIsWorkday(now);
+      let text = seg.label;
+      if(text === '__WORK__') text = wd ? 'work — nothing due right now' : 'open evening';
+      el.innerHTML = `
+        <div class="card-top">
+          <span class="badge dim"><span class="dot"></span>open</span>
+        </div>
+        <div class="state-name">${text.charAt(0).toUpperCase() + text.slice(1)}</div>
+        <div class="state-blurb open-note">nothing due right now. next: <strong>${seg.nextLabel}</strong>.</div>`;
+      return;
+    }
+    const content = CARD_CONTENT[seg.id];
+    const wd = currentIsWorkday(now);
+    const blurb = seg.id === 'midpoint' ? (wd ? content.blurbWork : content.blurbOff) : content.blurb;
+    let tiersHtml = content.tiers.map(tierBlock).join('');
+    if(content.conditional){
+      content.conditional.forEach(function(cond){
+        if(testCondition(cond.test, now)) tiersHtml += tierBlock(cond);
+      });
+    }
+    el.innerHTML = `
+      <div class="card-top">
+        <span class="badge"><span class="dot"></span>checkpoint</span>
+        <span class="state-index">0${seg.order} / 0${TOTAL_CHECKPOINTS}</span>
+      </div>
+      <div class="state-name">${content.name}</div>
+      <div class="state-window">${seg.window}</div>
+      <div class="state-blurb">${blurb}</div>
+      ${tiersHtml}`;
+  }
+
+  function renderNextCard(seg, shiftedMin){
+    const nxt = nextCheckpointAfter(seg, shiftedMin);
+    const name = nxt.type === 'sleep' ? 'sleep' : CARD_CONTENT[nxt.id].name.toLowerCase();
+    const el = document.getElementById('nextCard');
+    el.innerHTML = `
+      <div class="next-left">
+        <div class="next-label">next checkpoint</div>
+        <div class="next-name">${name} · ${nxt.window}</div>
+      </div>
+      <div class="next-countdown">${countdownTo(nxt.start, shiftedMin)}</div>`;
+  }
+
+  function renderClock(now){
+    let h = now.getHours();
+    const m = now.getMinutes();
+    const ampm = h >= 12 ? 'pm' : 'am';
+    h = h % 12; if(h === 0) h = 12;
+    document.getElementById('clockTime').innerHTML =
+      `${h}:${String(m).padStart(2,'0')}<span>${ampm}</span>`;
+    const days = ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
+    const wd = currentIsWorkday(now);
+    document.getElementById('dayTag').textContent = `${days[logicalDay(now)]} · ${wd ? 'workday' : 'off day'}`;
+  }
+
+  function renderToggle(now){
+    const auto = autoIsWorkday(now);
+    if(isWorkdayOverride === null){
+      workToggleBtn.textContent = `working today: auto (${auto ? 'yes' : 'no'})`;
+      workToggleBtn.classList.remove('active');
+    } else {
+      workToggleBtn.textContent = `working today: ${isWorkdayOverride ? 'yes' : 'no'} (override)`;
+      workToggleBtn.classList.add('active');
+    }
+  }
+
+  function render(){
+    const now = new Date();
+    const shifted = getShiftedMinutes(now);
+    const seg = findSegment(shifted);
+    renderClock(now);
+    renderToggle(now);
+    renderCurrentCard(seg, now);
+    renderNextCard(seg, shifted);
+    updateMarker(shifted);
+  }
+
+  buildRing();
+  buildOverview();
+  render();
+  setInterval(render, 1000);
+})();
+</script>
+</body>
+</html>
