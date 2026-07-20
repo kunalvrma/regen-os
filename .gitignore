@@ -1,0 +1,32 @@
+# Build
+*.iml
+.gradle/
+/local.properties
+/.idea/
+.DS_Store
+/build/
+/captures
+.externalNativeBuild/
+.cxx
+local.properties
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# Kotlin
+*.class
+*.jar
+*.war
+*.ear
+
+# Android Studio
+/.idea/
+*.iml
+/app/build/
+/app/release/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
