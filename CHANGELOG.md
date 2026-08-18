@@ -4,6 +4,17 @@ all notable changes to regen/os android, and the roadmap for what's next.
 
 ---
 
+## [v1.1.0] - 2026-08-19
+### Added
+- **Lifelog Integration**: Merged Lifelog 30-minute prompt logger into regenOS as Tab 2 (LIFELOG).
+- **Overlay Logger**: Added `QuickLogModal` for fast activity logging with Mood (😊/😐/😔) and Energy (🔋/🪫) chips.
+- **Intelligence Layer**: Direct REST integration with Gemini 2.0 Flash (`gemini-2.0-flash`) to infer activities, mood, energy, and category from free-text, with keyword parser fallback.
+- **Google Apps Script Backend**: Added `AppsScript/Lifelog.gs` for Google Sheets sync with UUID deduplication.
+- **Notification Controls**: Added dual notification sound configuration in Settings for Checkpoint Reminders and Lifelog Prompts with Android 8+ dynamic channel update.
+- **Missed Ping & Sleep Inference**: Auto-logs missed pings and infers sleep windows after 4+ consecutive missed pings followed by morning check-in.
+
+---
+
 ## v1.0 — first build
 
 **released:** july 2025
