@@ -27,6 +27,11 @@ data class RegenTypography(
         fontWeight = FontWeight.Bold,
         fontSize = 16.sp
     ),
+    val titleLarge: TextStyle = TextStyle(
+        fontFamily = SpaceGrotesk,
+        fontWeight = FontWeight.Bold,
+        fontSize = 18.sp
+    ),
     val titleMedium: TextStyle = TextStyle(
         fontFamily = SpaceGrotesk,
         fontWeight = FontWeight.SemiBold,

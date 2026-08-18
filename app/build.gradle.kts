@@ -84,4 +84,7 @@ dependencies {
 
   // Google Fonts for Compose
   implementation("androidx.compose.ui:ui-text-google-fonts")
+
+  // Kotlin Serialization
+  implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3")
 }

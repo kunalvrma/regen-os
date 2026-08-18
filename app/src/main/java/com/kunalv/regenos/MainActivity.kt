@@ -22,7 +22,11 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.kunalv.regenos.lifelog.LifelogScreen
+import com.kunalv.regenos.lifelog.LifelogScheduler
+import com.kunalv.regenos.lifelog.LifelogViewModel
 import com.kunalv.regenos.notifications.NotificationScheduler
+import com.kunalv.regenos.settings.SettingsScreen
 import com.kunalv.regenos.ui.screens.BirdsEyeScreen
 import com.kunalv.regenos.ui.screens.LiveScreen
 import com.kunalv.regenos.ui.theme.*
@@ -52,18 +56,27 @@ class MainActivity : ComponentActivity() {
         // Schedule alarms on every launch
         NotificationScheduler.scheduleAllAlarms(this)
 
+        // Schedule lifelog pings
+        LifelogScheduler.scheduleNextPing(this)
+
+        val openLifelog = intent.getBooleanExtra("open_lifelog", false)
+
         setContent {
             RegenOsTheme {
-                RegenApp()
+                RegenApp(openLifelog = openLifelog)
             }
         }
     }
 }
 
 @Composable
-fun RegenApp(viewModel: RegenViewModel = viewModel()) {
+fun RegenApp(
+    viewModel: RegenViewModel = viewModel(),
+    openLifelog: Boolean = false
+) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    var currentTab by remember { mutableIntStateOf(0) }
+    val lifelogViewModel: LifelogViewModel = viewModel()
+    var currentTab by remember { mutableIntStateOf(if (openLifelog) 2 else 0) }
 
     Scaffold(
         containerColor = RegenBg,
@@ -81,6 +94,8 @@ fun RegenApp(viewModel: RegenViewModel = viewModel()) {
                     onToggleWorkday = { viewModel.toggleWorkday() }
                 )
                 1 -> BirdsEyeScreen()
+                2 -> LifelogScreen(viewModel = lifelogViewModel, openQuickLog = openLifelog)
+                3 -> SettingsScreen()
             }
         }
     }
@@ -91,8 +106,6 @@ fun RegenBottomBar(
     selectedTab: Int,
     onTabSelected: (Int) -> Unit
 ) {
-    val typography = LocalRegenTypography.current
-
     Surface(
         color = RegenSurface,
         shadowElevation = 8.dp
@@ -101,61 +114,47 @@ fun RegenBottomBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(horizontal = 24.dp, vertical = 14.dp),
+                .padding(horizontal = 12.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Live tab
-            Row(
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .background(if (selectedTab == 0) RegenAccentTint else Color.Transparent)
-                    .clickable { onTabSelected(0) }
-                    .padding(horizontal = 20.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
-            ) {
-                if (selectedTab == 0) {
-                    Box(
-                        modifier = Modifier
-                            .size(5.dp)
-                            .clip(CircleShape)
-                            .background(RegenAccentDeep)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                }
-                Text(
-                    text = "LIVE",
-                    style = typography.labelLarge,
-                    color = if (selectedTab == 0) RegenAccentDeep else RegenInkFaint
-                )
-            }
-
-            // Bird's-eye tab
-            Row(
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .background(if (selectedTab == 1) RegenAccentTint else Color.Transparent)
-                    .clickable { onTabSelected(1) }
-                    .padding(horizontal = 20.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
-            ) {
-                if (selectedTab == 1) {
-                    Box(
-                        modifier = Modifier
-                            .size(5.dp)
-                            .clip(CircleShape)
-                            .background(RegenAccentDeep)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                }
-                Text(
-                    text = "BIRD'S-EYE",
-                    style = typography.labelLarge,
-                    color = if (selectedTab == 1) RegenAccentDeep else RegenInkFaint
-                )
-            }
+            TabItem("LIVE", 0, selectedTab, onTabSelected)
+            TabItem("LIFELOG", 2, selectedTab, onTabSelected)
+            TabItem("MAP", 1, selectedTab, onTabSelected)
+            TabItem("SETTINGS", 3, selectedTab, onTabSelected)
         }
+    }
+}
+
+@Composable
+private fun TabItem(
+    label: String,
+    index: Int,
+    selectedTab: Int,
+    onTabSelected: (Int) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(if (selectedTab == index) RegenAccentTint else Color.Transparent)
+            .clickable { onTabSelected(index) }
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center
+    ) {
+        if (selectedTab == index) {
+            Box(
+                modifier = Modifier
+                    .size(4.dp)
+                    .clip(CircleShape)
+                    .background(RegenAccentDeep)
+            )
+            Spacer(modifier = Modifier.width(4.dp))
+        }
+        Text(
+            text = label,
+            style = LocalRegenTypography.current.labelSmall,
+            color = if (selectedTab == index) RegenAccentDeep else RegenInkFaint
+        )
     }
 }
