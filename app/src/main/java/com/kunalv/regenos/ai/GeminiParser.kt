@@ -1,223 +1,89 @@
 package com.kunalv.regenos.ai
 
 import android.content.Context
-import com.kunalv.regenos.lifelog.*
+import com.kunalv.regenos.lifelog.data.sync.SecureConfigStore
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.net.URL
 import javax.net.ssl.HttpsURLConnection
 
-class GeminiParser(private val context: Context) {
+@Serializable
+data class GeminiRequest(
+    val contents: List<Content>,
+    val systemInstruction: Content? = null
+) {
+    @Serializable
+    data class Content(val parts: List<Part>)
+    
+    @Serializable
+    data class Part(val text: String)
+}
 
-    private val prefs = context.getSharedPreferences("lifelog_prefs", Context.MODE_PRIVATE)
+@Serializable
+data class GeminiResponse(
+    val candidates: List<Candidate>
+) {
+    @Serializable
+    data class Candidate(val content: Content)
+    
+    @Serializable
+    data class Content(val parts: List<Part>)
+    
+    @Serializable
+    data class Part(val text: String)
+}
+
+class GeminiParser(context: Context) {
     private val json = Json { ignoreUnknownKeys = true }
+    private val secureStore = SecureConfigStore(context)
 
-    private val apiKey: String?
-        get() = prefs.getString("gemini_api_key", null)
-
-    suspend fun parseActivities(text: String): List<ParsedActivity> = withContext(Dispatchers.IO) {
-        val key = apiKey
-        if (key.isNullOrEmpty()) {
-            // Fallback to keyword matching
-            return@withContext parseWithKeywords(text)
-        }
+    // Returns a Pair: Pair(aiSummaryJson, mirrorToast)
+    suspend fun generateSummary(prompt: String): Pair<String?, String?> = withContext(Dispatchers.IO) {
+        val apiKey = secureStore.geminiApiKeyFlow.first()
+        if (apiKey.isBlank()) return@withContext Pair(null, null)
 
         try {
-            val response = callGeminiApi(key, text)
-            response.activities.map { it.toParsedActivity() }
-        } catch (e: Exception) {
-            // Fallback on error
-            parseWithKeywords(text)
-        }
-    }
+            val url = URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=$apiKey")
+            val connection = url.openConnection() as HttpsURLConnection
+            connection.requestMethod = "POST"
+            connection.setRequestProperty("Content-Type", "application/json")
+            connection.doOutput = true
+            
+            // Format output as JSON with two fields
+            val systemPrompt = "Analyze the provided day log. Return ONLY raw JSON with exactly two keys: 'summary' (a concise statistical breakdown) and 'mirror' (a brutal 1-sentence tough-love reflection). Do not use markdown."
 
-    private fun parseWithKeywords(text: String): List<ParsedActivity> {
-        val activities = mutableListOf<ParsedActivity>()
-        val parts = text.split(",").map { it.trim() }.filter { it.isNotEmpty() }
-
-        for (part in parts) {
-            val category = inferCategory(part)
-            val mood = inferMood(part)
-            val energy = inferEnergy(part)
-
-            activities.add(ParsedActivity(
-                activity = part,
-                category = category,
-                mood = mood,
-                energy = energy
-            ))
-        }
-
-        return activities
-    }
-
-    private fun inferCategory(text: String): String {
-        val lower = text.lowercase()
-
-        return when {
-            lower.contains("code") || lower.contains("debug") || lower.contains("ship") ||
-            lower.contains("pr") || lower.contains("deploy") || lower.contains("review") ||
-            lower.contains("frontend") || lower.contains("backend") || lower.contains("work") -> "work"
-
-            lower.contains("gym") || lower.contains("workout") || lower.contains("exercise") ||
-            lower.contains("ran") || lower.contains("run") || lower.contains("walk") ||
-            lower.contains("yoga") || lower.contains("lifted") -> "movement"
-
-            lower.contains("call") || lower.contains("text") || lower.contains("argued") ||
-            lower.contains("mom") || lower.contains("dad") || lower.contains("friend") ||
-            lower.contains("shruti") || lower.contains("rahul") -> "social"
-
-            lower.contains("ate") || lower.contains("dinner") || lower.contains("lunch") ||
-            lower.contains("breakfast") || lower.contains("cooked") || lower.contains("coffee") ||
-            lower.contains("tea") -> "nourish"
-
-            lower.contains("doomscroll") || lower.contains("twitter") || lower.contains("reddit") ||
-            lower.contains("youtube") || lower.contains("instagram") || lower.contains("netflix") ||
-            lower.contains("watched") -> "drift"
-
-            lower.contains("slept") || lower.contains("nap") || lower.contains("woke") ||
-            lower.contains("rest") || lower.contains("relax") -> "rest"
-
-            else -> "general"
-        }
-    }
-
-    private fun inferMood(text: String): Mood? {
-        val lower = text.lowercase()
-
-        return when {
-            lower.contains("argued") || lower.contains("frustrated") ||
-            lower.contains("stuck") || lower.contains("failed") ||
-            lower.contains("bad") -> Mood.BAD
-
-            lower.contains("finished") || lower.contains("shipped") ||
-            lower.contains("crushed") || lower.contains("great") ||
-            lower.contains("good") -> Mood.GOOD
-
-            else -> null
-        }
-    }
-
-    private fun inferEnergy(text: String): Energy? {
-        val lower = text.lowercase()
-
-        return when {
-            lower.contains("exhausted") || lower.contains("tired") ||
-            lower.contains("drained") -> Energy.LOW
-
-            lower.contains("energized") || lower.contains("pumped") ||
-            lower.contains("crushed") -> Energy.HIGH
-
-            else -> null
-        }
-    }
-
-    private suspend fun callGeminiApi(key: String, text: String): GeminiResponse = withContext(Dispatchers.IO) {
-        val url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=$key"
-
-        val prompt = """
-Parse this activity log into structured JSON. Extract each distinct activity.
-
-Input: "$text"
-
-Return JSON in this exact format:
-{
-  "activities": [
-    {
-      "activity": "the activity description",
-      "category": "one of: work, movement, social, nourish, drift, rest, general",
-      "mood": "one of: good, neutral, bad, or null if unclear",
-      "energy": "one of: high, medium, low, or null if unclear"
-    }
-  ]
-}
-
-Rules:
-- Split comma-separated activities into separate entries
-- Infer category from keywords and context
-- Infer mood from emotional language (argued, crushed, stuck, etc.)
-- Keep activity descriptions concise
-""".trimIndent()
-
-        val connection = URL(url).openConnection() as HttpsURLConnection
-        connection.requestMethod = "POST"
-        connection.setRequestProperty("Content-Type", "application/json")
-        connection.doOutput = true
-
-        val payload = JsonObject(
-            mapOf(
-                "contents" to JsonArray(
-                    listOf(
-                        JsonObject(
-                            mapOf(
-                                "parts" to JsonArray(
-                                    listOf(JsonObject(mapOf("text" to JsonPrimitive(prompt))))
-                                )
-                            )
-                        )
-                    )
-                )
+            val request = GeminiRequest(
+                contents = listOf(
+                    GeminiRequest.Content(parts = listOf(GeminiRequest.Part(text = prompt)))
+                ),
+                systemInstruction = GeminiRequest.Content(parts = listOf(GeminiRequest.Part(text = systemPrompt)))
             )
-        ).toString()
+            
+            val payload = json.encodeToString(request)
+            connection.outputStream.use { it.write(payload.toByteArray()) }
 
-        connection.outputStream.use { it.write(payload.toByteArray()) }
-
-        val responseCode = connection.responseCode
-        if (responseCode == 200) {
-            val responseText = connection.inputStream.bufferedReader().readText()
-            parseGeminiResponse(responseText)
-        } else {
-            throw Exception("Gemini API error: $responseCode")
-        }
-    }
-
-    private fun parseGeminiResponse(responseText: String): GeminiResponse {
-        val doc = json.parseToJsonElement(responseText)
-        val candidates = doc.jsonObject["candidates"]?.jsonArray?.get(0)?.jsonObject
-        val content = candidates?.get("content")?.jsonObject
-        val parts = content?.get("parts")?.jsonArray?.get(0)?.jsonObject
-        val text = parts?.get("text")?.jsonPrimitive?.content ?: ""
-
-        // Extract JSON from markdown code block if present
-        val jsonText = if (text.contains("```json")) {
-            text.substringAfter("```json").substringBefore("```").trim()
-        } else if (text.contains("```")) {
-            text.substringAfter("```").substringBefore("```").trim()
-        } else {
-            text.trim()
-        }
-
-        return json.decodeFromString<GeminiResponse>(jsonText)
-    }
-
-    @Serializable
-    data class GeminiResponse(
-        val activities: List<ParsedActivityJson>
-    )
-
-    @Serializable
-    data class ParsedActivityJson(
-        val activity: String,
-        val category: String? = null,
-        val mood: String? = null,
-        val energy: String? = null
-    ) {
-        fun toParsedActivity(): ParsedActivity {
-            return ParsedActivity(
-                activity = activity,
-                category = category,
-                mood = mood?.uppercase()?.let { try { Mood.valueOf(it) } catch (e: Exception) { null } },
-                energy = energy?.uppercase()?.let { try { Energy.valueOf(it) } catch (e: Exception) { null } }
-            )
+            if (connection.responseCode == 200) {
+                val responseText = connection.inputStream.bufferedReader().readText()
+                val response = json.decodeFromString<GeminiResponse>(responseText)
+                val text = response.candidates.firstOrNull()?.content?.parts?.firstOrNull()?.text ?: ""
+                
+                // Parse the JSON output from Gemini
+                val resultJson = Json.parseToJsonElement(text.replace("```json", "").replace("```", "")).jsonObject
+                val summary = resultJson["summary"]?.jsonPrimitive?.content
+                val mirror = resultJson["mirror"]?.jsonPrimitive?.content
+                Pair(summary, mirror)
+            } else {
+                Pair(null, null)
+            }
+        } catch (_: Exception) {
+            Pair(null, null)
         }
     }
 }
+

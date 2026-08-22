@@ -1,4 +1,6 @@
 plugins {
+  id("com.google.devtools.ksp")
+  
   alias(libs.plugins.android.application)
   alias(libs.plugins.compose.compiler)
   alias(libs.plugins.kotlin.serialization)
@@ -61,7 +63,8 @@ dependencies {
   implementation(libs.androidx.compose.ui)
   implementation(libs.androidx.compose.ui.tooling.preview)
   implementation(libs.androidx.compose.material3)
-  // Tooling
+  implementation("androidx.compose.material:material-icons-core")
+  implementation("androidx.compose.material:material-icons-extended")
   debugImplementation(libs.androidx.compose.ui.tooling)
   // Instrumented tests
   androidTestImplementation(libs.androidx.compose.ui.test.junit4)
@@ -69,6 +72,8 @@ dependencies {
 
   // Local tests: jUnit, coroutines, Android runner
   testImplementation(libs.junit)
+  testImplementation("org.mockito:mockito-core:4.11.0")
+  testImplementation("org.mockito.kotlin:mockito-kotlin:4.1.0")
   testImplementation(libs.kotlinx.coroutines.test)
 
   // Instrumented tests: jUnit rules and runners
@@ -87,4 +92,30 @@ dependencies {
 
   // Kotlin Serialization
   implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3")
+
+  // Room
+  val room_version = "2.7.0-alpha04"
+  implementation("androidx.room:room-runtime:$room_version")
+  implementation("androidx.room:room-ktx:$room_version")
+  ksp("androidx.room:room-compiler:$room_version")
+
+  // WorkManager
+  implementation("androidx.work:work-runtime-ktx:2.9.0")
+
+  // Paging 3
+  implementation("androidx.paging:paging-runtime-ktx:3.3.0")
+  implementation("androidx.paging:paging-compose:3.3.0")
+  implementation("androidx.room:room-paging:$room_version")
+
+  // DataStore
+  implementation("androidx.datastore:datastore-preferences:1.1.1")
+
+  // Tink
+  implementation("com.google.crypto.tink:tink-android:1.11.0")
 }
+
+
+
+
+
+

@@ -46,7 +46,22 @@ class NotificationReceiver : BroadcastReceiver() {
             RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
         }
 
-        val builder = NotificationCompat.Builder(context, NotificationScheduler.CHANNEL_ID)
+        val channelId = "${NotificationScheduler.CHANNEL_ID}_${toneUri.hashCode()}"
+        val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            val channel = android.app.NotificationChannel(
+                channelId,
+                "Regen Checkpoints",
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = "Notifications for schedule checkpoints"
+                setSound(toneUri, android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION).build())
+            }
+            notificationManager.createNotificationChannel(channel)
+        }
+
+        val builder = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle(title)
             .setContentText(text)
@@ -56,7 +71,6 @@ class NotificationReceiver : BroadcastReceiver() {
             .setContentIntent(pendingIntent)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
 
-        val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val notificationId = (checkpointName + isStart.toString()).hashCode()
         notificationManager.notify(notificationId, builder.build())
     }

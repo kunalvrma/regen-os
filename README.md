@@ -2,46 +2,30 @@
 
 *the same operating system. now it actually wakes me up.*
 
-this is the native android app for [regen/os](https://github.com/kunalvrma/regen-os) — my personal checkpoint system for running a protocol on an inverted clock. the web version was the proof of concept. this is the daily driver.
+this is the native android app for regen/os, now expanded with **Lifelog** — a robust, anchor-based daily tracking module synced directly to Google Sheets via Apps Script, enriched by Gemini AI.
 
 ---
 
-## why an app
+## architecture & lifelog rebuild
 
-the web version works. it's one html file, it does everything it needs to do, and i still use it as the reference implementation. but it has one structural gap: it can't reach me. i have to open it to know what's happening. if i'm asleep, or deep in a work session, or just forgot — i miss the checkpoint entirely, not because i chose to skip it, but because nothing told me it was time.
+The original iteration of this app was a stateless computation engine. It has been entirely rebuilt to support continuous, Doze-surviving data collection while keeping the "no-bloat" ethos intact. 
 
-that's not a discipline problem. that's a notification problem. and a browser tab can't solve it — not reliably, not through doze mode, not when the phone's been idle for three hours. so i built the native version. same engine, same checkpoints, same tiers, same ring. plus alarms that actually fire.
+### The Lifelog Module
+- **Anchor-Based Days:** Days are no longer defined by arbitrary midnight bounds. A day begins strictly when you hit "Start Day" and ends when you conclude it. All entries belong to these explicit `LifelogDay` anchors.
+- **Exact Alarms & Doze Survival:** We rely on `AlarmManager.setExactAndAllowWhileIdle()` coupled with an immediate self-rescheduling receiver (`LifelogAlarmReceiver`) to guarantee hourly pings even in deep Doze mode.
+- **Inline Replies:** When pinged, you can reply directly from the notification tray. The entry is securely routed through `LifelogRepository` to ensure zero data drops.
 
-## what it does
+### Sync & Storage
+- **Room Local Cache:** Device-first storage using Room DB. All reads and writes are heavily protected off the main thread using Dispatchers.IO. 
+- **Last-Write-Wins (LWW):** Two-way sync to Google Sheets via WorkManager and an Apps Script deployment. In the event of a conflict, the client performs standard Last-Write-Wins logic based on `lastModifiedAt` timestamps.
+- **Clean Slate:** There is *no* historical migration path from old un-anchored SharedPreferences data. Start with a fresh Google Sheet. 
 
-- **the full regen/os engine** — six checkpoints, three tiers, conditional sublocks, logical day math, the whole state machine ported line for line from the web version
-- **exact notifications** — 15 minutes before every checkpoint, and again when it starts. uses `AlarmManager.setExactAndAllowWhileIdle`, which is the only thing on android that reliably fires through doze mode
-- **daily self-reschedule** — an alarm fires at 11:55 AM every day (five minutes before my day-boundary) and re-arms the entire next day's alarms. this means notifications work indefinitely, even if i never open the app
-- **boot persistence** — alarms don't survive a phone restart. a `BootReceiver` re-registers everything when the phone powers on
-- **the work day toggle** — same as the web version, but it persists. tap to override, tap again to reset to auto. only affects midpoint's blurb and the day tag — nothing else changes
-- **live view + bird's-eye view** — same two screens. live shows what's true right now. bird's-eye shows the whole loop unrolled. tab bar at the bottom, nothing else
+### Security & Setup
+No plaintext credentials. Setup requires defining two secure tokens:
+1. **Gemini API Key:** Stored via Google Tink AES256-GCM encrypted DataStore.
+2. **Apps Script URL:** Stored alongside the API key.
 
-## what it deliberately doesn't do
-
-same rules as the web version: no login, no streaks, no history, no analytics. every launch is a fresh computation from the device clock. the absence of tracking is still the feature.
-
-i also haven't added a settings screen, a widget, dark mode, or anything else that would make this feel like a "real app." this is a tool. it tells me what's happening and reminds me when something's about to happen. that's the scope.
-
-## architecture
-
-```
-com.kunalv.regenos
-├── engine/          — state machine, segment data, time math (port of the JS)
-├── notifications/   — AlarmManager scheduling, broadcast receivers, daily reschedule
-├── ui/
-│   ├── theme/       — colors, typography, composable theme
-│   ├── components/  — ring, checkpoint card, tier blocks, countdown bar
-│   └── screens/     — live view, bird's-eye view
-├── RegenViewModel   — 15-second tick, state computation, workday persistence
-└── MainActivity     — entry point, permission requests, tab navigation
-```
-
-kotlin, jetpack compose, no third-party dependencies beyond the standard androidx stack. no room, no retrofit, no dagger, no datastore. SharedPreferences for the single piece of state that actually needs to persist (the workday override). that's it.
+*You can configure both by launching the app and navigating to the Settings screen.*
 
 ## building it
 
@@ -53,26 +37,13 @@ kotlin, jetpack compose, no third-party dependencies beyond the standard android
 adb install app/build/outputs/apk/debug/app-debug.apk
 ```
 
-or clone it, open it in android studio, hit run.
-
 ## permissions
 
-- `SCHEDULE_EXACT_ALARM` / `USE_EXACT_ALARM` — the only way to guarantee alarms fire at the right time
-- `POST_NOTIFICATIONS` — android 13+ requires explicit permission
-- `RECEIVE_BOOT_COMPLETED` — reschedule alarms after restart
-
-the app asks for notification permission on first launch. if you deny it, everything still works except the notifications — which is the whole reason this version exists, so maybe don't deny it.
-
-## relationship to the web version
-
-the [web version](https://github.com/kunalvrma/regen-os) is still canonical. the checkpoint data, tier content, time math, and segment definitions in this app are line-for-line ports of the javascript. if i change the protocol, i'll update the web version first and port the changes here.
-
-this repo doesn't replace that one. it just solves the one problem that a browser can't.
+- `SCHEDULE_EXACT_ALARM` — guarantee hourly pings
+- `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` — survive deep Doze cycles
+- `POST_NOTIFICATIONS` — Android 13+ requirement
+- `RECEIVE_BOOT_COMPLETED` — reschedule alarms after phone restart
 
 ## license
 
 MIT.
-
----
-
-*if i miss one checkpoint, the rest still runs.*
