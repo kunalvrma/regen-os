@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Cold-start window background. Follows the OS night setting, which is the
+         only signal available before the app's own dark-mode pref is read. -->
+    <color name="regen_splash_bg">#F6F5F2</color>
+</resources>

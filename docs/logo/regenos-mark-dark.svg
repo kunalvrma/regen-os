@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <!-- regen/os mark — dark. Same geometry, amber brightened for contrast on near-black. -->
+  <rect x="0" y="0" width="512" height="512" rx="115" fill="#141518"/>
+
+  <!-- faint full track -->
+  <circle cx="256" cy="256" r="150" fill="none" stroke="#FFFFFF" stroke-opacity="0.10" stroke-width="2"/>
+
+  <!-- six checkpoint arcs -->
+  <g fill="none" stroke="#E8A23D" stroke-width="22" stroke-linecap="round">
+    <path d="M275.6 107.3 A150 150 0 0 1 375.0 164.7"/>
+    <path d="M394.6 198.6 A150 150 0 0 1 394.6 313.4"/>
+    <path d="M375.0 347.3 A150 150 0 0 1 275.6 404.7"/>
+    <path d="M236.4 404.7 A150 150 0 0 1 137.0 347.3"/>
+    <path d="M117.4 313.4 A150 150 0 0 1 117.4 198.6"/>
+    <path d="M137.0 164.7 A150 150 0 0 1 236.4 107.3"/>
+  </g>
+
+  <!-- now-marker -->
+  <circle cx="256" cy="106" r="30" fill="#E8A23D" fill-opacity="0.25"/>
+  <circle cx="256" cy="106" r="15" fill="#F5F4F0"/>
+  <circle cx="256" cy="106" r="15" fill="none" stroke="#E8A23D" stroke-width="7"/>
+</svg>

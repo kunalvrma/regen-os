@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <!-- regen/os mark — light. Segmented ring (6 checkpoint arcs) + now-marker at day-start (top). -->
+  <rect x="0" y="0" width="512" height="512" rx="115" fill="#F6F5F2"/>
+
+  <!-- faint full track (echoes RingView's background circle) -->
+  <circle cx="256" cy="256" r="150" fill="none" stroke="#17181C" stroke-opacity="0.08" stroke-width="2"/>
+
+  <!-- six amber checkpoint arcs, 45° each with 15° gaps -->
+  <g fill="none" stroke="#D98E2B" stroke-width="22" stroke-linecap="round">
+    <path d="M275.6 107.3 A150 150 0 0 1 375.0 164.7"/>
+    <path d="M394.6 198.6 A150 150 0 0 1 394.6 313.4"/>
+    <path d="M375.0 347.3 A150 150 0 0 1 275.6 404.7"/>
+    <path d="M236.4 404.7 A150 150 0 0 1 137.0 347.3"/>
+    <path d="M117.4 313.4 A150 150 0 0 1 117.4 198.6"/>
+    <path d="M137.0 164.7 A150 150 0 0 1 236.4 107.3"/>
+  </g>
+
+  <!-- now-marker at top (noon / day-start), matching the live ring's marker -->
+  <circle cx="256" cy="106" r="30" fill="#D98E2B" fill-opacity="0.22"/>
+  <circle cx="256" cy="106" r="15" fill="#FFFFFF"/>
+  <circle cx="256" cy="106" r="15" fill="none" stroke="#D98E2B" stroke-width="7"/>
+</svg>

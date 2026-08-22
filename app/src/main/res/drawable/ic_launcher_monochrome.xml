@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Monochrome layer for Android 13+ themed icons. Must be a flat silhouette —
+  the system tints it, so the marker is a solid dot filling the top gap
+  rather than the halo/core treatment used in the colour version.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M57.52,27.23 A27,27 0 0 1 75.42,37.56"
+        android:strokeColor="#000000"
+        android:strokeLineCap="round"
+        android:strokeWidth="4.2" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M78.95,43.67 A27,27 0 0 1 78.95,64.33"
+        android:strokeColor="#000000"
+        android:strokeLineCap="round"
+        android:strokeWidth="4.2" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M75.42,70.44 A27,27 0 0 1 57.52,80.77"
+        android:strokeColor="#000000"
+        android:strokeLineCap="round"
+        android:strokeWidth="4.2" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M50.48,80.77 A27,27 0 0 1 32.58,70.44"
+        android:strokeColor="#000000"
+        android:strokeLineCap="round"
+        android:strokeWidth="4.2" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M29.06,64.33 A27,27 0 0 1 29.06,43.67"
+        android:strokeColor="#000000"
+        android:strokeLineCap="round"
+        android:strokeWidth="4.2" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M32.58,37.56 A27,27 0 0 1 50.48,27.23"
+        android:strokeColor="#000000"
+        android:strokeLineCap="round"
+        android:strokeWidth="4.2" />
+
+    <!-- marker: solid dot filling the top gap -->
+    <path
+        android:fillColor="#000000"
+        android:pathData="M50.6,27 A3.4,3.4 0 0 1 57.4,27 A3.4,3.4 0 0 1 50.6,27 Z" />
+</vector>

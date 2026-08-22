@@ -11,7 +11,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.kunalv.regenos.engine.SegmentType
 import com.kunalv.regenos.engine.TierData
@@ -30,13 +29,14 @@ fun CheckpointCard(
     isActive: Boolean
 ) {
     val typography = LocalRegenTypography.current
+    val colors = LocalRegenColors.current
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .shadow(4.dp, RoundedCornerShape(22.dp))
-            .background(RegenSurface, RoundedCornerShape(22.dp))
-            .border(1.dp, Color(0x0A17181C), RoundedCornerShape(22.dp))
+            .background(colors.surface, RoundedCornerShape(22.dp))
+            .border(1.dp, colors.border, RoundedCornerShape(22.dp))
             .padding(horizontal = 26.dp, vertical = 24.dp)
     ) {
         Row(
@@ -47,7 +47,7 @@ fun CheckpointCard(
             Row(
                 modifier = Modifier
                     .clip(CircleShape)
-                    .background(if (isActive) RegenAccentTint else Color(0xFFF6F5F2))
+                    .background(if (isActive) colors.accentTint else colors.badgeMuted)
                     .padding(horizontal = 8.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -56,35 +56,35 @@ fun CheckpointCard(
                         modifier = Modifier
                             .size(4.dp)
                             .clip(CircleShape)
-                            .background(RegenAccentDeep)
+                            .background(colors.accentDeep)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                 }
                 Text(
                     text = badgeText.uppercase(),
                     style = typography.labelLarge,
-                    color = if (isActive) RegenAccentDeep else RegenInkFaint
+                    color = if (isActive) colors.accentDeep else colors.inkFaint
                 )
             }
-            
+
             if (order != null) {
                 Text(
                     text = "${order.toString().padStart(2, '0')} / ${totalCheckpoints.toString().padStart(2, '0')}",
                     style = typography.labelLarge,
-                    color = RegenInkFaint
+                    color = colors.inkFaint
                 )
             }
         }
-        
+
         Spacer(modifier = Modifier.height(16.dp))
-        
-        Text(text = checkpointName, style = typography.headlineMedium, color = RegenInk)
-        Text(text = window, style = typography.labelMedium, color = RegenAccentDeep)
-        
+
+        Text(text = checkpointName, style = typography.headlineMedium, color = colors.ink)
+        Text(text = window, style = typography.labelMedium, color = colors.accentDeep)
+
         Spacer(modifier = Modifier.height(12.dp))
-        
-        Text(text = blurb, style = typography.bodyLarge, color = RegenInkSoft)
-        
+
+        Text(text = blurb, style = typography.bodyLarge, color = colors.inkSoft)
+
         if (segmentType == SegmentType.CHECKPOINT.name && tiers.isNotEmpty()) {
             Spacer(modifier = Modifier.height(24.dp))
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

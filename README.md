@@ -20,12 +20,13 @@ that's not a discipline problem. that's a notification problem. and a browser ta
 - **boot persistence** — alarms don't survive a phone restart. a `BootReceiver` re-registers everything when the phone powers on
 - **the work day toggle** — same as the web version, but it persists. tap to override, tap again to reset to auto. only affects midpoint's blurb and the day tag — nothing else changes
 - **live view + bird's-eye view** — same two screens. live shows what's true right now. bird's-eye shows the whole loop unrolled. tab bar at the bottom, nothing else
+- **dark mode** — long-press the ring on the live screen. it buzzes, it flips, it remembers. there's no settings screen to put it in, so it lives on the one element that's always on screen
 
 ## what it deliberately doesn't do
 
 same rules as the web version: no login, no streaks, no history, no analytics. every launch is a fresh computation from the device clock. the absence of tracking is still the feature.
 
-i also haven't added a settings screen, a widget, dark mode, or anything else that would make this feel like a "real app." this is a tool. it tells me what's happening and reminds me when something's about to happen. that's the scope.
+i also haven't added a settings screen, a widget, or anything else that would make this feel like a "real app." this is a tool. it tells me what's happening and reminds me when something's about to happen. that's the scope.
 
 ## architecture
 

@@ -8,12 +8,15 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -25,6 +28,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kunalv.regenos.notifications.NotificationScheduler
 import com.kunalv.regenos.ui.screens.BirdsEyeScreen
 import com.kunalv.regenos.ui.screens.LiveScreen
+import com.kunalv.regenos.ui.screens.SplashScreen
 import com.kunalv.regenos.ui.theme.*
 
 class MainActivity : ComponentActivity() {
@@ -53,8 +57,25 @@ class MainActivity : ComponentActivity() {
         NotificationScheduler.scheduleAllAlarms(this)
 
         setContent {
-            RegenOsTheme {
-                RegenApp()
+            // Hoisted above the theme so the dark-mode flip repaints everything.
+            val vm: RegenViewModel = viewModel()
+            val isDark by vm.isDarkMode.collectAsStateWithLifecycle()
+
+            RegenOsTheme(darkTheme = isDark) {
+                // Saveable so a rotation doesn't replay the splash.
+                var splashDone by rememberSaveable { mutableStateOf(false) }
+
+                Crossfade(
+                    targetState = splashDone,
+                    animationSpec = tween(420),
+                    label = "splashHandoff"
+                ) { done ->
+                    if (done) {
+                        RegenApp(viewModel = vm)
+                    } else {
+                        SplashScreen(onFinished = { splashDone = true })
+                    }
+                }
             }
         }
     }
@@ -63,10 +84,11 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun RegenApp(viewModel: RegenViewModel = viewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val colors = LocalRegenColors.current
     var currentTab by remember { mutableIntStateOf(0) }
 
     Scaffold(
-        containerColor = RegenBg,
+        containerColor = colors.bg,
         bottomBar = {
             RegenBottomBar(
                 selectedTab = currentTab,
@@ -78,7 +100,8 @@ fun RegenApp(viewModel: RegenViewModel = viewModel()) {
             when (currentTab) {
                 0 -> LiveScreen(
                     state = uiState,
-                    onToggleWorkday = { viewModel.toggleWorkday() }
+                    onToggleWorkday = { viewModel.toggleWorkday() },
+                    onToggleDarkMode = { viewModel.toggleDarkMode() }
                 )
                 1 -> BirdsEyeScreen()
             }
@@ -92,9 +115,10 @@ fun RegenBottomBar(
     onTabSelected: (Int) -> Unit
 ) {
     val typography = LocalRegenTypography.current
+    val colors = LocalRegenColors.current
 
     Surface(
-        color = RegenSurface,
+        color = colors.surface,
         shadowElevation = 8.dp
     ) {
         Row(
@@ -109,7 +133,7 @@ fun RegenBottomBar(
             Row(
                 modifier = Modifier
                     .clip(CircleShape)
-                    .background(if (selectedTab == 0) RegenAccentTint else Color.Transparent)
+                    .background(if (selectedTab == 0) colors.accentTint else Color.Transparent)
                     .clickable { onTabSelected(0) }
                     .padding(horizontal = 20.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -120,14 +144,14 @@ fun RegenBottomBar(
                         modifier = Modifier
                             .size(5.dp)
                             .clip(CircleShape)
-                            .background(RegenAccentDeep)
+                            .background(colors.accentDeep)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                 }
                 Text(
                     text = "LIVE",
                     style = typography.labelLarge,
-                    color = if (selectedTab == 0) RegenAccentDeep else RegenInkFaint
+                    color = if (selectedTab == 0) colors.accentDeep else colors.inkFaint
                 )
             }
 
@@ -135,7 +159,7 @@ fun RegenBottomBar(
             Row(
                 modifier = Modifier
                     .clip(CircleShape)
-                    .background(if (selectedTab == 1) RegenAccentTint else Color.Transparent)
+                    .background(if (selectedTab == 1) colors.accentTint else Color.Transparent)
                     .clickable { onTabSelected(1) }
                     .padding(horizontal = 20.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -146,14 +170,14 @@ fun RegenBottomBar(
                         modifier = Modifier
                             .size(5.dp)
                             .clip(CircleShape)
-                            .background(RegenAccentDeep)
+                            .background(colors.accentDeep)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                 }
                 Text(
                     text = "BIRD'S-EYE",
                     style = typography.labelLarge,
-                    color = if (selectedTab == 1) RegenAccentDeep else RegenInkFaint
+                    color = if (selectedTab == 1) colors.accentDeep else colors.inkFaint
                 )
             }
         }

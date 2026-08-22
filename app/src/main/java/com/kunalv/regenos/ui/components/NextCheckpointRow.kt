@@ -8,7 +8,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.kunalv.regenos.ui.theme.*
 
@@ -19,12 +18,13 @@ fun NextCheckpointRow(
     countdown: String
 ) {
     val typography = LocalRegenTypography.current
+    val colors = LocalRegenColors.current
 
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .border(1.dp, Color(0x0A17181C), RoundedCornerShape(16.dp)),
-        color = RegenSurfaceAlt,
+            .border(1.dp, colors.border, RoundedCornerShape(16.dp)),
+        color = colors.surfaceAlt,
         shape = RoundedCornerShape(16.dp)
     ) {
         Row(
@@ -38,19 +38,19 @@ fun NextCheckpointRow(
                 Text(
                     text = "NEXT CHECKPOINT",
                     style = typography.mono9,
-                    color = RegenInkFaint
+                    color = colors.inkFaint
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = "$name · $window",
                     style = typography.titleMedium,
-                    color = RegenInkSoft
+                    color = colors.inkSoft
                 )
             }
             Text(
                 text = countdown,
                 style = typography.mono12,
-                color = RegenAccentDeep
+                color = colors.accentDeep
             )
         }
     }

@@ -25,6 +25,9 @@ class RegenViewModel(application: Application) : AndroidViewModel(application) {
     private val _uiState = MutableStateFlow(RegenUiState())
     val uiState: StateFlow<RegenUiState> = _uiState.asStateFlow()
 
+    private val _isDarkMode = MutableStateFlow(prefs.getBoolean("dark_mode", false))
+    val isDarkMode: StateFlow<Boolean> = _isDarkMode.asStateFlow()
+
     private val dayNames = listOf("sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday")
 
     init {
@@ -37,6 +40,13 @@ class RegenViewModel(application: Application) : AndroidViewModel(application) {
                 delay(15_000)
             }
         }
+    }
+
+    /** Flip dark mode and remember it. Triggered by long-pressing the ring. */
+    fun toggleDarkMode() {
+        val next = !_isDarkMode.value
+        prefs.edit().putBoolean("dark_mode", next).apply()
+        _isDarkMode.value = next
     }
 
     /** Cycle the work day override: auto → !auto → auto-value → auto */

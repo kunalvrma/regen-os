@@ -22,12 +22,13 @@ fun TierBlock(
     items: List<String>
 ) {
     val typography = LocalRegenTypography.current
-    
+    val colors = LocalRegenColors.current
+
     val (bgColor, textColor) = when (tierLevel) {
-        "red" -> RegenRedTint to RegenRedDeep
-        "amber" -> RegenAccentTint to RegenAccentDeep
-        "sage" -> RegenSageTint to RegenSageDeep
-        else -> RegenBg to RegenInkFaint
+        "red" -> colors.redTint to colors.redDeep
+        "amber" -> colors.accentTint to colors.accentDeep
+        "sage" -> colors.sageTint to colors.sageDeep
+        else -> colors.bg to colors.inkFaint
     }
 
     Column(
@@ -52,17 +53,17 @@ fun TierBlock(
                         .padding(top = 6.dp)
                         .size(4.dp)
                         .clip(CircleShape)
-                        .background(RegenInk.copy(alpha = 0.4f))
+                        .background(colors.ink.copy(alpha = 0.4f))
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                
+
                 val annotatedString = buildAnnotatedString {
                     val regex = "\\((.*?)\\)".toRegex()
                     val matches = regex.findAll(item)
                     var lastIndex = 0
                     for (match in matches) {
                         append(item.substring(lastIndex, match.range.first))
-                        withStyle(style = SpanStyle(color = RegenInkSoft)) {
+                        withStyle(style = SpanStyle(color = colors.inkSoft)) {
                             append(match.value)
                         }
                         lastIndex = match.range.last + 1
@@ -71,11 +72,11 @@ fun TierBlock(
                         append(item.substring(lastIndex))
                     }
                 }
-                
+
                 Text(
                     text = annotatedString,
                     style = typography.bodyMedium,
-                    color = RegenInk
+                    color = colors.ink
                 )
             }
         }

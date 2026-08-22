@@ -2,6 +2,7 @@ package com.kunalv.regenos.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -11,7 +12,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
@@ -27,14 +30,17 @@ import com.kunalv.regenos.ui.theme.*
 @Composable
 fun LiveScreen(
     state: RegenUiState = RegenUiState(),
-    onToggleWorkday: () -> Unit = {}
+    onToggleWorkday: () -> Unit = {},
+    onToggleDarkMode: () -> Unit = {}
 ) {
     val typography = LocalRegenTypography.current
+    val colors = LocalRegenColors.current
+    val haptics = LocalHapticFeedback.current
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(RegenBg)
+            .background(colors.bg)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 18.dp, vertical = 40.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -45,10 +51,10 @@ fun LiveScreen(
                 modifier = Modifier
                     .size(6.dp)
                     .clip(CircleShape)
-                    .background(RegenAccent)
+                    .background(colors.accent)
             )
             Spacer(modifier = Modifier.width(7.dp))
-            Text(text = "LIVE", style = typography.labelSmall, color = RegenInkFaint)
+            Text(text = "LIVE", style = typography.labelSmall, color = colors.inkFaint)
         }
 
         Spacer(modifier = Modifier.height(18.dp))
@@ -56,8 +62,8 @@ fun LiveScreen(
         // Wordmark
         Text(
             text = buildAnnotatedString {
-                withStyle(SpanStyle(color = RegenInk)) { append("regen") }
-                withStyle(SpanStyle(color = RegenAccent)) { append("/os") }
+                withStyle(SpanStyle(color = colors.ink)) { append("regen") }
+                withStyle(SpanStyle(color = colors.accent)) { append("/os") }
             },
             style = typography.displayLarge
         )
@@ -65,30 +71,40 @@ fun LiveScreen(
         Text(
             text = "if i miss one checkpoint, the rest still runs.",
             style = typography.bodyLarge,
-            color = RegenInkSoft
+            color = colors.inkSoft
         )
 
         Spacer(modifier = Modifier.height(30.dp))
 
-        // Ring with clock overlay
-        Box(contentAlignment = Alignment.Center) {
+        // Ring with clock overlay. Long-press the loop to flip day/night.
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.pointerInput(Unit) {
+                detectTapGestures(
+                    onLongPress = {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onToggleDarkMode()
+                    }
+                )
+            }
+        ) {
             RingView(shiftedMinutes = state.shiftedMinutes)
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     text = buildAnnotatedString {
                         append(state.clockTime)
-                        withStyle(SpanStyle(fontSize = 11.sp, color = RegenInkFaint)) {
+                        withStyle(SpanStyle(fontSize = 11.sp, color = colors.inkFaint)) {
                             append(state.clockAmPm)
                         }
                     },
                     style = typography.mono25,
-                    color = RegenInk
+                    color = colors.ink
                 )
                 Spacer(modifier = Modifier.height(7.dp))
                 Text(
                     text = state.logicalDayName.uppercase(),
                     style = typography.mono9,
-                    color = RegenInkFaint
+                    color = colors.inkFaint
                 )
             }
         }
@@ -97,9 +113,8 @@ fun LiveScreen(
 
         // Work day toggle
         val isOverride = state.isWorkdayOverride != null
-        val toggleBg = if (isOverride) RegenAccentTint else RegenSurface
-        val toggleBorder = if (isOverride) RegenAccent else RegenLine
-        val toggleTextColor = if (isOverride) RegenAccentDeep else RegenInkSoft
+        val toggleBg = if (isOverride) colors.accentTint else colors.surface
+        val toggleTextColor = if (isOverride) colors.accentDeep else colors.inkSoft
 
         val toggleText = if (state.isWorkdayOverride == null) {
             "working today: auto (${if (state.isWorkday) "yes" else "no"})"

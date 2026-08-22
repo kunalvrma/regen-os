@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!--
+      Android 12+ always shows a system splash before the activity draws.
+      Point it at the mark on the app background so it hands off cleanly to
+      the animated Compose splash instead of flashing white.
+    -->
+    <style name="Theme.RegenOs" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/regen_splash_bg</item>
+        <item name="android:windowSplashScreenBackground">@color/regen_splash_bg</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+    </style>
+</resources>
